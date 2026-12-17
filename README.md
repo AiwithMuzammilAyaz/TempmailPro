@@ -1,20 +1,29 @@
 # TempMailPro
 
-A privacy-focused temporary inbox interface built with Next.js.
+A responsive temporary-inbox interface built with Next.js, React, and TypeScript.
 
-## Current status
+## Features in this demo build
 
-This first version is a **demo inbox application**. It lets visitors create multiple demo inboxes, view sample messages, copy an inbox address, open a shareable inbox URL, and manually delete an inbox.
+- Create multiple demo inboxes with American-style display usernames.
+- Copy an inbox address and copy a demo share URL.
+- Search message sender, address, subject, preview, and body.
+- Filter all messages or unread messages.
+- Automatically mark a message as read when opened.
+- Delete individual sample messages or entire inboxes.
+- Save demo inboxes in browser local storage so they remain after a page refresh on the same browser/device.
+- Responsive layout for desktop and mobile.
 
-It does not yet receive email from the public internet. Real inbound email requires:
-- A domain you control.
-- DNS configuration, including the receiving provider's required MX records.
-- An inbound email provider and a verified webhook endpoint.
-- Persistent database storage and production security controls.
+## Important: demo limitations
 
-## Important privacy note
+This is not yet a live email service. The generated addresses use the reserved `.demo` suffix and cannot receive email from the internet. The shared inbox page is currently a preview only: it does not fetch another visitor's inbox data.
 
-Anyone with a share link can view that inbox. Do not use shared inboxes for personal, financial, or sensitive accounts. A disposable address may be rejected by websites, and this project does not bypass another service's verification or anti-abuse rules.
+To support real inbound mail and cross-device sharing, the next stage needs:
+1. A domain you control and the email provider's DNS/MX setup.
+2. An inbound email provider that forwards received messages to a verified webhook.
+3. Server-side database storage and secure inbox access tokens.
+4. Rate limits, abuse reporting, spam controls, retention/deletion controls, and a privacy review.
+
+A public share link exposes the inbox to anyone who has that link once server-side sharing is implemented. Never use a shared temporary inbox for sensitive or important accounts. Third-party services may block disposable email addresses; this project does not bypass their verification rules.
 
 ## Run locally
 
@@ -27,24 +36,14 @@ npm run dev
 
 Open http://localhost:3000.
 
-## Deployment
+## Deploy
 
-The project can be deployed to Vercel without purchasing a custom domain; Vercel provides a deployment URL. A custom domain is still needed for receiving email at your own addresses.
-
-## Roadmap
-
-- [x] Responsive demo inbox interface
-- [x] Create and manually delete demo inboxes
-- [x] Shareable inbox URLs (demo-only)
-- [x] Sample messages
-- [ ] Persistent database
-- [ ] Inbound email provider integration
-- [ ] Abuse prevention, rate limits, and privacy controls
-- [ ] Production security review
+Import this repository into Vercel and use the default Next.js build settings. Vercel can provide a deployment URL without a purchased custom domain. That deployment URL alone does not enable inbound email.
 
 ## Tech stack
 
-- Next.js
-- React
+- Next.js 15
+- React 19
 - TypeScript
 - CSS
+- Lucide icons
