@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Copy, Plus, Trash2, Mail, Inbox, ShieldCheck, RefreshCw,
   Share2, Search, Check, Clock3, ArrowUpRight, Zap, Menu,
@@ -168,10 +169,10 @@ export default function Home() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="TempMailPro home">
+        <Link className="brand" href="/" aria-label="TempMailPro home">
           <span className="brand-mark"><Mail size={21} /></span>
           <span>TempMail<span className="brand-accent">Pro</span></span>
-        </a>
+        </Link>
         <nav className="top-links">
           <a href="#inbox">Inbox</a>
           <a href="#how-it-works">How it works</a>
