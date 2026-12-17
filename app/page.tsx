@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Copy, Plus, Trash2, Mail, Inbox, ShieldCheck, RefreshCw,
   Share2, Search, Check, Clock3, ArrowUpRight, Zap, Menu,
@@ -64,7 +64,8 @@ function newMailbox(): Mailbox {
 }
 
 export default function Home() {
-  const [mailboxes, setMailboxes] = useState<Mailbox[]>(() => [newMailbox(), newMailbox()]);
+  const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
+  useEffect(() => { setMailboxes([newMailbox(), newMailbox()]); }, []);
   const [activeId, setActiveId] = useState("");
   const [selectedMessage, setSelectedMessage] = useState<string | null>("m1");
   const [query, setQuery] = useState("");
