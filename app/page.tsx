@@ -65,21 +65,41 @@ function newMailbox(): Mailbox {
 
 export default function Home() {
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
-  useEffect(() => { setMailboxes([newMailbox(), newMailbox()]); }, []);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("tempmailpro-inboxes");
+      const savedActive = localStorage.getItem("tempmailpro-active");
+      const parsed = saved ? JSON.parse(saved) as Mailbox[] : [];
+      const initial = parsed.length ? parsed : [newMailbox(), newMailbox()];
+      setMailboxes(initial);
+      setActiveId(savedActive && initial.some((box) => box.id === savedActive) ? savedActive : initial[0]?.id ?? "");
+    } catch {
+      setMailboxes([newMailbox(), newMailbox()]);
+    }
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    localStorage.setItem("tempmailpro-inboxes", JSON.stringify(mailboxes));
+    localStorage.setItem("tempmailpro-active", activeId);
+  }, [mailboxes, activeId, ready]);
   const [activeId, setActiveId] = useState("");
   const [selectedMessage, setSelectedMessage] = useState<string | null>("m1");
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [messageFilter, setMessageFilter] = useState<"all" | "unread">("all");
 
   const active = mailboxes.find((box) => box.id === activeId) ?? mailboxes[0];
   const filtered = useMemo(() => {
     if (!active) return [];
     const term = query.toLowerCase();
     return active.messages.filter((message) =>
-      [message.sender, message.subject, message.preview].some((value) => value.toLowerCase().includes(term))
+      [message.sender, message.email, message.subject, message.preview, message.body].some((value) => value.toLowerCase().includes(term)) &&
+      (messageFilter === "all" || message.unread)
     );
-  }, [active, query]);
+  }, [active, query, messageFilter]);
   const message = active?.messages.find((item) => item.id === selectedMessage) ?? filtered[0];
 
   function announce(text: string) {
@@ -119,6 +139,22 @@ export default function Home() {
     if (!active) return;
     const url = `${window.location.origin}/shared/${active.id}`;
     copyText(url, "Demo share link");
+  }
+
+  function openMessage(id: string) {
+    setSelectedMessage(id);
+    if (!active) return;
+    setMailboxes((current) => current.map((box) => box.id === active.id
+      ? { ...box, messages: box.messages.map((item) => item.id === id ? { ...item, unread: false } : item) }
+      : box));
+  }
+
+  function deleteMessage(id: string) {
+    if (!active) return;
+    const nextMessages = active.messages.filter((item) => item.id !== id);
+    setMailboxes((current) => current.map((box) => box.id === active.id ? { ...box, messages: nextMessages } : box));
+    setSelectedMessage(nextMessages[0]?.id ?? null);
+    announce("Message removed from this demo inbox");
   }
 
   function selectInbox(id: string) {
@@ -174,11 +210,11 @@ export default function Home() {
             ) : mailboxes.map((box) => (
               <button key={box.id} className={`mailbox-item ${(active?.id === box.id) ? "active" : ""}`} onClick={() => selectInbox(box.id)}>
                 <span className="mailbox-icon"><Mail size={17} /></span>
-                <span className="mailbox-info"><strong>{box.address.split("@")[0]}</strong><small>{box.messages.length} sample messages</small></span>
+                <span className="mailbox-info"><strong>{box.address.split("@")[0]}</strong><small>{box.messages.filter((item) => item.unread).length} unread · {box.messages.length} total</small></span>
                 <span className="mailbox-arrow"><ArrowUpRight size={15} /></span>
               </button>
             ))}
-            <div className="sidebar-note"><ShieldCheck size={16} /><span>Demo inboxes are stored only in this browser session.</span></div>
+            <div className="sidebar-note"><ShieldCheck size={16} /><span>Saved in this browser on this device. Clear browser data to remove local copies.</span></div>
           </aside>
 
           <section className="inbox-main">
@@ -196,12 +232,13 @@ export default function Home() {
                 </div>
 
                 <div className="message-panel">
-                  <div className="message-toolbar"><div><h3>Messages</h3><span>{active.messages.length} sample emails</span></div><button className="icon-action" title="Refresh demo messages" onClick={() => announce("Demo inbox is up to date")}><RefreshCw size={16} /></button></div>
+                  <div className="message-toolbar"><div><h3>Messages</h3><span>{active.messages.length} sample emails · {active.messages.filter((item) => item.unread).length} unread</span></div><button className="icon-action" title="Refresh demo messages" onClick={() => announce("Demo inbox is up to date")}><RefreshCw size={16} /></button></div>
+                  <div className="filter-row"><button className={messageFilter === "all" ? "filter-chip active" : "filter-chip"} onClick={() => setMessageFilter("all")}>All messages</button><button className={messageFilter === "unread" ? "filter-chip active" : "filter-chip"} onClick={() => setMessageFilter("unread")}>Unread only</button></div>
                   <div className="message-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search messages..." /></div>
                   <div className="message-content">
                     <div className="message-list">
                       {filtered.length === 0 ? <div className="no-messages">No matching messages</div> : filtered.map((item) => (
-                        <button key={item.id} className={`message-item ${(message?.id === item.id) ? "selected" : ""}`} onClick={() => setSelectedMessage(item.id)}>
+                        <button key={item.id} className={`message-item ${(message?.id === item.id) ? "selected" : ""}`} onClick={() => openMessage(item.id)}>
                           <span className="sender-row"><strong>{item.sender}</strong><small>{item.time}</small></span>
                           <span className="subject-row">{item.subject}</span><span className="preview-row">{item.preview}</span>
                           {item.unread && <span className="unread-dot" />}
@@ -209,7 +246,7 @@ export default function Home() {
                       ))}
                     </div>
                     <article className="message-reader">
-                      {message ? <><div className="reader-meta"><span className="reader-avatar">{message.sender.charAt(0)}</span><div><strong>{message.sender}</strong><small>{message.email}</small></div><span className="reader-time"><Clock3 size={13} /> {message.time}</span></div><h4>{message.subject}</h4><p>{message.body}</p><div className="demo-message-label"><ShieldCheck size={14} /> Sample message — not a real email</div></> : <div className="reader-empty"><Mail size={27} /><p>Select a message to read it</p></div>}
+                      {message ? <><div className="reader-meta"><span className="reader-avatar">{message.sender.charAt(0)}</span><div><strong>{message.sender}</strong><small>{message.email}</small></div><span className="reader-time"><Clock3 size={13} /> {message.time}</span></div><h4>{message.subject}</h4><p>{message.body}</p><div className="reader-actions"><button className="small-action" onClick={() => copyText(message.email, "Sender address")}><Copy size={14} /> Copy sender</button><button className="small-action danger-message" onClick={() => deleteMessage(message.id)}><Trash2 size={14} /> Delete message</button></div><div className="demo-message-label"><ShieldCheck size={14} /> Sample message — not a real email</div></> : <div className="reader-empty"><Mail size={27} /><p>Select a message to read it</p></div>}
                     </article>
                   </div>
                 </div>
